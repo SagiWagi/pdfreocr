@@ -11,6 +11,7 @@ Instrukcja tworzenia przenośnego pliku `.exe` z `app.py` przy użyciu **PyInsta
 | **1.0** | Pierwsze wydanie — OCR pojedynczych plików PDF |
 | **1.1** | Dodano: skanowanie folderów z podfolderami, wykrywanie PDF bez grafiki rastrowej, kopiowanie plików tekstowych ze znacznikiem |
 | **1.2** | Dodano: dialog wykluczania podfolderów przy skanowaniu, globalny folder wyjściowy z zachowaniem struktury drzewa katalogów |
+| **1.3** | Dodano: przeciąganie plików PDF i folderów do okna programu (drag & drop) |
 
 ---
 
@@ -37,6 +38,7 @@ pip install pyinstaller
 |---|---|---|
 | `customtkinter` | 5.2.0 | Interfejs graficzny |
 | `pikepdf` | 8.0.0 | Odczyt stron PDF, wykrywanie grafiki rastrowej (v1.1+), zliczanie stron |
+| `tkinterdnd2` | 0.4.0 | Przeciąganie plików i folderów do okna (v1.3+, opcjonalne) |
 | `ocrmypdf` | 17.0.0 | Silnik OCR (wywołanie jako subprocess) |
 
 ---
@@ -44,7 +46,7 @@ pip install pyinstaller
 ## Szybkie budowanie (jeden plik EXE)
 
 ```bash
-pyinstaller --onefile --windowed --collect-all customtkinter --collect-all pikepdf --name pdfreocr app.py
+pyinstaller --onefile --windowed --collect-all customtkinter --collect-all pikepdf --collect-all tkinterdnd2 --name pdfreocr app.py
 ```
 
 Parametry:
@@ -55,6 +57,7 @@ Parametry:
 | `--windowed` | Brak okna konsoli (aplikacja GUI) |
 | `--collect-all customtkinter` | Dołącza motywy i zasoby customtkinter |
 | `--collect-all pikepdf` | Dołącza natywne biblioteki i rozszerzenia C pikepdf |
+| `--collect-all tkinterdnd2` | Dołącza natywną bibliotekę tkdnd (przeciąganie plików, v1.3+) |
 | `--name pdfreocr` | Nazwa pliku wyjściowego |
 
 Plik `pdfreocr.exe` pojawi się w folderze `dist/`.
@@ -73,13 +76,14 @@ block_cipher = None
 
 customtkinter_datas, customtkinter_binaries, customtkinter_hiddenimports = collect_all('customtkinter')
 pikepdf_datas, pikepdf_binaries, pikepdf_hiddenimports = collect_all('pikepdf')
+dnd_datas, dnd_binaries, dnd_hiddenimports = collect_all('tkinterdnd2')
 
 a = Analysis(
     ['app.py'],
     pathex=[],
-    binaries=customtkinter_binaries + pikepdf_binaries,
-    datas=customtkinter_datas + pikepdf_datas,
-    hiddenimports=customtkinter_hiddenimports + pikepdf_hiddenimports + [
+    binaries=customtkinter_binaries + pikepdf_binaries + dnd_binaries,
+    datas=customtkinter_datas + pikepdf_datas + dnd_datas,
+    hiddenimports=customtkinter_hiddenimports + pikepdf_hiddenimports + dnd_hiddenimports + [
         'PIL', 'PIL.Image', 'lxml', 'lxml.etree',
         # v1.2: moduły stdlib używane w ExcludeDialog i operacjach na drzewie folderów
         'tkinter', 'tkinter.filedialog', 'tkinter.messagebox',
@@ -134,7 +138,7 @@ pyinstaller pdfreocr.spec
 
 ```bash
 # Komenda:
-pyinstaller --onefile --windowed --collect-all customtkinter --collect-all pikepdf --icon=icon.ico --name pdfreocr app.py
+pyinstaller --onefile --windowed --collect-all customtkinter --collect-all pikepdf --collect-all tkinterdnd2 --icon=icon.ico --name pdfreocr app.py
 
 # Spec-file — w sekcji EXE:
 icon='icon.ico',

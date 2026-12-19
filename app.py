@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 pdfreocr — GUI do ponownego OCR plików PDF z obsługą polskich znaków.
-v1.2 — dodano: wykluczanie podfolderów, globalny folder wyjściowy z drzewem.
+v1.3 — dodano: przeciąganie plików i folderów do okna (drag & drop).
 """
 
 import os
@@ -20,10 +20,18 @@ from tkinter import filedialog, messagebox
 
 import customtkinter as ctk
 
+# Przeciąganie plików/folderów do okna (opcjonalne — bez tej biblioteki
+# program działa normalnie, tylko bez drag & drop).
+try:
+    from tkinterdnd2 import TkinterDnD, DND_FILES
+    DND_AVAILABLE = True
+except ImportError:
+    DND_AVAILABLE = False
+
 # ─── Stałe ────────────────────────────────────────────────────────────────────
 
 APP_TITLE    = "pdfreocr — Naprawa warstwy tekstowej PDF"
-APP_VERSION  = "1.2.0"
+APP_VERSION  = "1.3.0"
 DEFAULT_LANG = "pol"
 DEFAULT_TEXT_MARKER = "[tekst]"
 
@@ -420,10 +428,17 @@ class QueueRow(ctk.CTkFrame):
 
 # ─── Główna aplikacja ─────────────────────────────────────────────────────────
 
-class App(ctk.CTk):
+class App(ctk.CTk, *( [TkinterDnD.DnDWrapper] if DND_AVAILABLE else [] )):
 
     def __init__(self):
         super().__init__()
+        self.dnd_enabled = False
+        if DND_AVAILABLE:
+            try:
+                self.TkdndVersion = TkinterDnD._require(self)
+                self.dnd_enabled = True
+            except Exception:
+                pass
         ctk.set_appearance_mode("dark")
         ctk.set_default_color_theme("blue")
 
@@ -446,6 +461,10 @@ class App(ctk.CTk):
 
         self._build_ui()
         self._sync_buttons()
+
+        if self.dnd_enabled:
+            self.drop_target_register(DND_FILES)
+            self.dnd_bind("<<Drop>>", self._on_drop)
 
         if not self.tesseract_path or not self.tessdata_path:
             self.after(200, self._warn_missing_deps)
@@ -579,7 +598,12 @@ class App(ctk.CTk):
 
         self.empty_lbl = ctk.CTkLabel(
             self.scroll,
-            text='Kliknij "＋ Dodaj pliki PDF" lub "＋ Dodaj folder"',
+            text=(
+                'Przeciągnij tutaj pliki PDF lub foldery\n'
+                'albo kliknij "＋ Dodaj pliki PDF" / "＋ Dodaj folder"'
+                if self.dnd_enabled else
+                'Kliknij "＋ Dodaj pliki PDF" lub "＋ Dodaj folder"'
+            ),
             text_color="#6b7280", font=("", 13)
         )
         self.empty_lbl.grid(row=0, column=0, pady=48)
@@ -706,8 +730,28 @@ class App(ctk.CTk):
         )
         if not folder:
             return
+        self._add_folder_path(Path(folder))
 
-        root = Path(folder)
+    def _on_drop(self, event):
+        """Obsługa przeciągnięcia plików/folderów do okna."""
+        dropped = [Path(p) for p in self.tk.splitlist(event.data)]
+        pdf_files = [p for p in dropped if p.is_file() and p.suffix.lower() == ".pdf"]
+        folders   = [p for p in dropped if p.is_dir()]
+
+        if not pdf_files and not folders:
+            messagebox.showinfo(
+                "Nieobsługiwane pliki",
+                "Przeciągnięte elementy nie są plikami PDF ani folderami."
+            )
+            return event.action
+
+        if pdf_files:
+            self._enqueue(pdf_files, source_root=None)
+        for folder in folders:
+            self._add_folder_path(folder)
+        return event.action
+
+    def _add_folder_path(self, root: Path):
         all_pdfs = sorted(root.rglob("*.pdf"))
 
         if not all_pdfs:

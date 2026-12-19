@@ -40,25 +40,42 @@ set TESSDATA_PREFIX=C:\Users\<nazwa>\tessdata
 python app.py
 ```
 
+Można też zbudować samodzielny plik `pdfreocr.exe` — instrukcja w [BUILD.md](BUILD.md).
+
 ## Użycie
 
-1. Kliknij **＋ Dodaj pliki PDF** lub przeciągnij pliki do okna
-2. Wybierz język OCR (domyślnie `pol`)
-3. Kliknij **▶ Start**
-4. Wynikowe pliki mają suffix `_ocr.pdf` i są zapisywane obok oryginałów
+1. Dodaj pliki do kolejki — na jeden z trzech sposobów:
+   - **przeciągnij** pliki PDF lub foldery z Eksploratora do okna programu,
+   - kliknij **＋ Dodaj pliki PDF**,
+   - kliknij **＋ Dodaj folder** (przeszukuje także podfoldery).
+2. Przy dodawaniu folderu z podfolderami pojawi się okno, w którym możesz
+   zaznaczyć podfoldery do **pominięcia**.
+3. Wybierz język OCR (domyślnie `pol`) i — opcjonalnie — folder wyjściowy.
+4. Kliknij **▶ Start**.
+5. Wynikowe pliki mają suffix `_ocr.pdf` i domyślnie są zapisywane obok oryginałów.
+   Podwójne kliknięcie pozycji w kolejce otwiera plik wynikowy (po przetworzeniu)
+   lub oryginał (przed przetworzeniem).
 
 ## Funkcje
 
-- Kolejka wielu plików
-- Pasek postępu per plik (strona po stronie)
+- Dodawanie plików i folderów przyciskami lub przez przeciąganie (drag & drop)
+- Skanowanie folderów razem z podfolderami, z możliwością wykluczenia wybranych podfolderów
+- Wykrywanie PDF-ów bez grafiki rastrowej (plików czysto tekstowych) — nie są
+  przepuszczane przez OCR, tylko kopiowane ze znacznikiem w nazwie
+  (domyślnie `[tekst]`, ustawiany w polu **Znacznik pliku tekstowego**),
+  opcjonalnie do osobnego folderu (**Folder dla plików tekstowych**)
+- **Folder wyjściowy (drzewo)** — jeśli ustawiony, wszystkie wyniki trafiają do niego
+  z zachowaniem struktury podfolderów źródłowych
+- Kolejka wielu plików z przewijaniem
+- Pasek postępu per plik (strona po stronie) i całościowy pasek postępu
 - Szacowany czas do końca operacji
-- Całościowy pasek postępu
 - Przycisk Stop (bezpieczne zatrzymanie po bieżącej stronie)
-- Automatyczne wykrywanie instalacji Tesseract
+- Automatyczne wykrywanie instalacji Tesseract i modelu `pol.traineddata`
 
 ## Technologie
 
 - [customtkinter](https://github.com/TomSchimansky/CustomTkinter) — nowoczesny GUI
 - [ocrmypdf](https://github.com/ocrmypdf/OCRmyPDF) — silnik re-OCR
 - [Tesseract OCR](https://github.com/tesseract-ocr/tesseract) — rozpoznawanie tekstu
-- [pikepdf](https://github.com/pikepdf/pikepdf) — odczyt liczby stron PDF
+- [pikepdf](https://github.com/pikepdf/pikepdf) — odczyt stron PDF i wykrywanie grafiki rastrowej
+- [tkinterdnd2](https://github.com/Eliav2/tkinterdnd2) — przeciąganie plików i folderów do okna
